@@ -1,0 +1,84 @@
+<!doctype html><html lang=ja><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=theme-color content="#171832"><link rel=manifest href=app.webmanifest><link rel=apple-touch-icon href=192.png><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; object-src 'none'; form-action 'none'; base-uri 'none'"><title>Life Quest</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5fa;color:#222340;font:15px/1.6 "Avenir Next","Hiragino Sans",sans-serif}header,nav,.row{display:flex;align-items:center;gap:14px}header{background:white;padding:16px max(4%,(100% - 1060px)/2);justify-content:space-between}strong{font:bold 23px Georgia}strong:before{content:'⚔';background:#5848c6;color:white;padding:4px 7px;border-radius:10px;margin-right:10px}button,input,select,textarea{font:inherit;color:inherit;border:none;border-radius:10px;padding:10px;background:transparent}button{cursor:pointer;font-weight:600;font-size:14px}button:hover,.active{background:#eeebff;color:#5944c2}main{width:min(92%,1060px);margin:28px auto 100px}.hero{background:linear-gradient(90deg,#171832 1%,#191935dc 27%,transparent 62%),url(world.png) right center/cover;image-rendering:pixelated;color:white;border-radius:22px;padding:34px;margin-bottom:22px}h1{font-size:30px;margin:8px 0}h2{font-size:19px;margin:0}small,p{color:#686981;font-size:13px}p{line-height:1.9;overflow-wrap:anywhere}.hero small{color:#eee8ff}.bar{background:#eae9f4;height:9px;border-radius:8px;overflow:hidden;margin:10px 0}.hero .bar{max-width:290px;background:#ffffff42}.bar i{display:block;height:100%;background:#7962e8}.hero i{background:#ffd08a}section{display:grid;grid-template-columns:1.8fr 1fr;gap:20px;align-items:start}article{background:white;border:1px solid #e7e6ef;padding:24px;border-radius:18px;margin-bottom:16px}.row{justify-content:space-between}.task{border-top:1px solid #efedf6;padding:12px 0}.task button:nth-child(2){flex:1;text-align:left;overflow-wrap:anywhere}.done{text-decoration:line-through;color:#888}.check{border:2px solid #cfcde1;width:28px;height:28px;padding:0;border-radius:9px}.primary,.checked{background:#604bd2;color:white;padding:9px 16px}.checked{padding:0;border:none}em{font:600 13px Arial;color:#6550bf;background:#f2efff;border-radius:8px;padding:6px 9px;white-space:nowrap}.coach{background:#ebe8ff;border-color:#ded8ff}.coach p{color:#443c70}dialog{width:min(92%,440px);border:0;border-radius:20px;color:inherit;padding:24px}dialog::backdrop{background:#17183280}input,select,textarea{width:100%;background:#f5f5fa;margin:4px 0 14px}b,h2{overflow-wrap:anywhere}nav{gap:6px}summary{cursor:pointer}
+@media(max-width:760px){section{display:block}nav{position:fixed;bottom:0;left:0;width:100%;background:white;justify-content:space-evenly;padding:9px 0 calc(9px + env(safe-area-inset-bottom));z-index:2;border-top:1px solid #eee}nav button{padding:10px 7px;font-size:13px}.hero{padding:20px;background-position:0,74% center;background-image:linear-gradient(90deg,#171832f5,#17183299 45%,transparent 85%),url(world.png)}.hero .bar{width:48%}article{padding:17px}main{margin-top:14px}.row{gap:6px}h2{font-size:17px}h1{font-size:24px}.task button{padding-inline:4px}}
+</style>
+<header><strong>Life Quest</strong><nav id=menu></nav><button onclick="settings()">⚙ 設定</button></header>
+<main id=screenArea></main><dialog id=modal><form id=editor></form></dialog>
+<script>
+const day=(n=0)=>{let d=new Date();d.setDate(d.getDate()+n);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,0),String(d.getDate()).padStart(2,0)].join('-')},
+cats=['研究','語学','健康','生活','趣味'],pages=['ホーム','目標','成長','記録','コーチ'],key='lifequest.pages.v1',
+esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),
+bar=n=>'<div class=bar><i style="width:'+Math.min(100,n)+'%"></i></div>'
+let today=day(),tab=0,s=JSON.parse(localStorage.getItem(key))||{start:today,days:66,log:{},notes:{},rest:{},tasks:['論文を1報読む','英語を15分聴く','20分歩く','明日の予定を立てる','本を10ページ読む'].map((name,id)=>({name,id,cat:cats[id],xp:[50,30,30,10,20][id],goal:['論文の初稿を完成する','英語で研究発表する','体力をつける','生活リズムを整える','読書を習慣にする'][id],since:today}))}
+const logs=d=>s.log[d]||[],has=(d,t)=>logs(d).some(x=>x.id===t.id),sum=a=>a.reduce((n,t)=>n+t.xp,0)
+function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{alert('保存できません。ブラウザの空き容量と設定を確認してください。')}render()}
+function go(i){tab=i;render();scrollTo(0,0)}
+function toggle(id){if(day()!=today){today=day();return render()}let t=s.tasks.find(t=>t.id===id);s.log[today]=has(today,t)?logs(today).filter(x=>x.id!==id):[...logs(today),{...t}];save()}
+function coach(){
+let pending=s.tasks.filter(t=>!has(today,t))
+if(s.rest[today])return '今日は休息日です。明日取り組みたいことを記録しておきましょう。'
+if(!pending.length)return s.tasks.length?'今日のクエストをすべて達成！ うまくいった工夫を「記録」に残しましょう。':'まずは5分でできるクエストを追加しましょう。'
+let scores=pending.map(t=>{
+let a=1,b=1,count=0,hits=0
+for(let i=1;i<=28;i++){let d=day(-i);if(d<t.since||s.rest[d])continue
+let w=(i%7===0?2:1)*Math.pow(.95,i);if(has(d,t)){a+=w;hits++}else b+=w;count++}
+return {t,p:a/(a+b),count,hits}
+}).sort((x,y)=>x.p-y.p||y.t.xp-x.t.xp)
+let {t,count,hits}=scores[0]
+return (count?'過去の対象日'+count+'日中、達成は'+hits+'日。':'今日は「'+esc(t.goal)+'」に向けて、')+'「'+esc(t.name)+'」から始めましょう。'+(hits<count/2?'まずは2分だけ。続けにくければ目標画面で量を半分にしてみましょう。':'今のうちに取り組む時間を決めておきましょう。')
+}
+function render(){
+let all=Object.values(s.log).flat(),xp=sum(all),n=s.tasks.filter(t=>has(today,t)).length,total=s.tasks.length,k=0,i=logs(today).length?0:1
+for(;day(-i)>=s.start;i++){let d=day(-i);if(logs(d).length)k++;else if(!s.rest[d])break}
+let elapsed=Math.round((Date.parse(today)-Date.parse(s.start))/86400000)+1
+menu.innerHTML=pages.map((p,i)=>'<button class="'+(i===tab?'active':'')+'" onclick="go('+i+')">'+p+'</button>').join('')
+let tasks=s.tasks.map(t=>`<div class="row task"><button aria-label="${esc(t.name)} 達成切替" aria-pressed="${has(today,t)}" class="check ${has(today,t)?'checked':''}" onclick="toggle(${t.id})">${has(today,t)?'✓':''}</button><button onclick="edit(${t.id})"><span class="${has(today,t)?'done':''}">${esc(t.name)}</span><br><small>${t.cat} ・ ${esc(t.goal)}</small></button><em>+${t.xp} XP</em></div>`).join('')
+let advice='<article class=coach><h2>✦　今日のコーチ</h2><p>'+coach()+'</p>'+(tab===0?'<button onclick="go(4)">週間レビューを見る →</button>':'')+'</article>'
+let add='<button class=primary onclick="edit()">＋ 追加</button>'
+screenArea.innerHTML=[
+`<div class=hero><small>DAY ${elapsed} / ${s.days}　·　${elapsed>s.days?'期間終了':today.replaceAll('-','.')}</small><h1>Lv. ${1+Math.floor(xp/300)}　${xp>=1500?'探究者':xp>=300?'冒険者':'旅の始まり'}</h1>${bar(xp%300/3)}<small>${xp%300} / 300 XP　　◆　${k} 日連続</small></div>
+<section><article><div class=row><h2>今日のクエスト　<small>${n} / ${total}</small></h2>${add}</div>${bar(n*100/(total||1))}${s.rest[today]?'<p>休息日 ・ 記録は任意です</p>':''}${tasks||'<p>最初のクエストを追加してください。</p>'}</article><aside>${advice}<article><div class=row><h2>今週の歩み</h2><em>${sum(logs(today))} XP 今日</em></div><div class=row style="margin:20px 0">${Array.from({length:7},(_,j)=>{let d=day(j-6);return '<center><small>'+Number(d.slice(-2))+'</small><div class="check '+(logs(d).length?'checked':'')+'">'+(logs(d).length?'✓':s.rest[d]?'休':'')+'</div></center>'}).join('')}</div><button onclick="s.rest[today]=!s.rest[today];save()">${s.rest[today]?'休息日を解除':'今日は休息日にする'}</button></article></aside></section>`,
+`<article><div class=row><h2>目標と毎日の行動</h2>${add}</div><p>初期設定は編集できる例です。共通の目標名で複数の行動をまとめられます。</p>${[...new Set(s.tasks.map(t=>t.goal))].map(g=>'<h2>'+esc(g)+'</h2>'+s.tasks.filter(t=>t.goal===g).map(t=>'<div class="row task"><b>'+esc(t.name)+'<br><small>'+all.filter(x=>x.id===t.id).length+' 回達成</small></b><button onclick="edit('+t.id+')">編集</button></div>').join('')).join('')}</article>`,
+`<article><h2>ステータス　${xp} XP</h2><p>各分野は100 XPごとにレベルアップ</p>${cats.map(c=>{let v=sum(all.filter(t=>t.cat===c));return '<div class=row><b>'+c+'　Lv. '+(1+Math.floor(v/100))+'</b>'+v+' XP</div>'+bar(v%100)}).join('')}<h2>実績</h2>${['最初の一歩','クエスト30回','累計 1,000 XP'].map((a,i)=>'<p>'+([all.length,all.length>=30,xp>=1000][i]?'🏅':'◇')+' '+a+'</p>').join('')}</article>`,
+`<article><h2>今日の振り返り</h2><textarea id=note rows=4 placeholder="うまくいったこと、明日の一歩">${esc(s.notes[today]||'')}</textarea><button class=primary onclick="s.notes[today]=note.value;save()">保存</button></article>${[...new Set([...Object.keys(s.log),...Object.keys(s.notes),...Object.keys(s.rest)])].sort().reverse().map(d=>'<article><b>'+d+'　'+sum(logs(d))+' XP '+(s.rest[d]?'休息日':'')+'</b><p>'+logs(d).map(t=>esc(t.name)).join(' ・ ')+'</p><p style="white-space:pre-wrap">'+esc(s.notes[d]||'')+'</p></article>').join('')}`,
+advice+`<article><h2>AIコーチに相談</h2><p>ブラウザに導入済みの端末内AIを使います。相談内容とクエストの達成履歴だけを渡します。</p><textarea id=question placeholder="明日の計画を立てて"></textarea><button class=primary onclick="ask(this)">相談する</button><p id=answer style="white-space:pre-wrap"></p></article><article><h2>直近7日間のレビュー</h2>${s.tasks.map(t=>{let ds=Array.from({length:7},(_,i)=>day(-i)).filter(d=>d>=t.since&&!s.rest[d]);let h=ds.filter(d=>has(d,t)).length;return '<div class=row><b>'+esc(t.name)+'</b><small>'+h+' / '+ds.length+' 日</small></div>'+bar(100*h/(ds.length||1))}).join('')}<p>休息日を除き、今日を含みます。</p><details><summary>提案の仕組み</summary><p>端末内で過去28日間の達成確率をベイズ推定します。直近と同じ曜日の記録を重くし、つまずきやすい行動を優先します。同点ならXP順です。文章は定型文です。</p></details></article>`
+][tab]}
+function form(title,html,fn){
+editor.innerHTML='<div class=row><h2>'+title+'</h2><button type=button onclick="modal.close()">閉じる</button></div>'+html+'<button class=primary>保存</button>'
+editor.onsubmit=e=>{e.preventDefault();fn(Object.fromEntries(new FormData(editor)));modal.close();save()};modal.showModal()}
+function edit(id){
+let t=s.tasks.find(x=>x.id===id)
+form('クエスト'+(t?'編集':'追加'),`長期目標<input required pattern=".*\\S.*" name=goal maxlength=80 value="${esc(t?.goal||'')}">毎日の行動<input required pattern=".*\\S.*" name=name maxlength=60 value="${esc(t?.name||'')}">分野<select name=cat>${cats.map(c=>'<option '+(c===t?.cat?'selected':'')+'>'+c+'</option>').join('')}</select>経験値<input type=number required min=1 max=100 name=xp value="${t?.xp||30}">${t?'<button type=button onclick="removeTask('+id+')">削除</button>':''}`,v=>{v.xp=+v.xp;if(t)Object.assign(t,v);else s.tasks.push({...v,id:Date.now(),since:today})})}
+function removeTask(id){if(confirm('達成履歴を残して削除しますか？')){s.tasks=s.tasks.filter(t=>t.id!==id);modal.close();save()}}
+function settings(){form('設定','挑戦期間（日）<input type=number min=1 max=3650 required name=days value='+s.days+'><p>開始日 '+s.start+' ・ 期間後も記録は続きます。データはこのブラウザ内だけに保存されます。</p><button type=button onclick="backup()">JSONを書き出す</button><label>JSONから復元<input type=file accept=".json,application/json" onchange="restore(this.files[0])"></label>',v=>s.days=+v.days)}
+async function ask(btn){
+let out=document.getElementById('answer'),model
+btn.disabled=true
+out.textContent='確認中…'
+try{
+let options={expectedInputs:[{type:'text',languages:['ja']}],expectedOutputs:[{type:'text',languages:['ja']}]}
+if(!window.LanguageModel||await LanguageModel.availability(options)!=='available')throw Error()
+model=await LanguageModel.create(options)
+out.textContent='考えています…'
+let data=s.tasks.map(t=>[t.goal,t.name,Array.from({length:7},(_,j)=>day(j-6)).filter(d=>has(d,t))])
+out.textContent=await model.prompt('日本語で短く具体的な行動を提案する目標達成コーチです。今日は'+today+'。目標、行動、直近7日の達成日のデータは'+JSON.stringify(data)+'。相談内容は'+(question.value||'明日の計画を立てて'))
+}catch{out.textContent='この環境では日本語の端末内生成AIを利用できません。上の履歴に基づく提案は引き続き使えます。'}finally{model?.destroy();btn.disabled=false}}
+async function restore(file){
+if(!file)return
+try{
+if(file.size>8000000)throw Error()
+let v=JSON.parse(await file.text())
+const date=d=>typeof d==='string'&&/^20\d\d-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))
+const tasks=a=>Array.isArray(a)&&a.every(t=>Number.isSafeInteger(t.id)&&t.id>=0&&typeof t.name==='string'&&typeof t.goal==='string'&&cats.includes(t.cat)&&Number.isInteger(t.xp)&&t.xp>0&&t.xp<=100&&date(t.since))
+const valid=(o,test)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.entries(o).every(([d,x])=>date(d)&&test(x))
+if(!date(v.start)||!Number.isInteger(v.days)||v.days<1||v.days>3650||!tasks(v.tasks)||!valid(v.log,tasks)||!valid(v.notes,x=>typeof x==='string')||!valid(v.rest,x=>typeof x==='boolean'))throw Error()
+if(confirm('現在の記録をファイルの内容で置き換えますか？ 統合はされません。')){
+localStorage.setItem(key,JSON.stringify(v));s=v;modal.close();go(0)}
+}catch{alert('復元できません。ファイル形式と空き容量を確認してください。')}
+}
+function backup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'}));a.download='LifeQuest-'+today+'.json';a.click()}
+save()
+setInterval(()=>{if(today!==day()&&!modal.open&&tab!==3){today=day();render()}},15000)
+if(location.protocol!='file:'&&navigator.serviceWorker)navigator.serviceWorker.register('./sw.js')
+</script></html>
