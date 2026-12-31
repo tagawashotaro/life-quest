@@ -7,7 +7,7 @@ q=s.quest??={mode:4,items:[],ideas:[],journal:{},done:{},main:{},events:[],rules
 selected=today;month=today.slice(0,7)
 }
 const active=()=>s.tasks.find(t=>t.id===q.main[today])||s.tasks.find(t=>!has(today,t))||s.tasks[0],events=d=>q.events.filter(e=>e.d===d),openItem=x=>!x.date||x.date<=today
-function settings(){form('旅の設定',field('hero','主人公',q.hero||'旅人')+field('pet','相棒',q.pet||'ルミ')+area('vision','人生の目標',q.vision)+sel('theme','外観',['自動','ライト','ダーク'],q.theme)+sel('tone','相棒の話し方',['おまかせ','優しく','厳しく','仲間'],q.tone)+B('期間・バックアップ・取り込み →','prefs()'),v=>Object.assign(q,v))}
+function settings(){form('旅の設定',B('☁ Google Drive 同期','driveSync.panel()','wide active')+field('hero','主人公',q.hero||'旅人')+field('pet','相棒',q.pet||'ルミ')+area('vision','人生の目標',q.vision)+sel('theme','外観',['自動','ライト','ダーク'],q.theme)+sel('tone','相棒の話し方',['おまかせ','優しく','厳しく','仲間'],q.tone)+B('期間・バックアップ・取り込み →','prefs()'),v=>Object.assign(q,v))}
 function popup(title,html){form(title,html,()=>{});editor.lastElementChild.remove()}
 function choose(i){q.mode=i;save()}
 function render(){
@@ -42,7 +42,7 @@ function step(i,n){let k=today+i,a=q.done[k]??=[];q.done[k]=a.includes(n)?a.filt
 function shortRun(i){popup('30秒の一歩',E(q.rules[i].list[0])+B('できた','modal.close();if(!q.done[today+'+i+']?.includes(0))step('+i+',0)','primary'))}
 function rule(i){let r=q.rules[i];form('ルーティン',field('name','名前',r.name)+field('time','開始',r.time,'time','required')+field('days','曜日（日曜0〜土曜6）',r.days,'text','pattern="[0-6]*"')+area('list','1行に1つ、上から実施',r.list.join('\n')),v=>{v.list=v.list.trim().split('\n');q.rules[i]=v;delete q.done[today+i]})}
 const reasons=['新しいアイデア','SNSを見ていた','連絡が気になる','別の仕事','やる気が出ない','何から始める？','疲れた','喝がほしい','原点に戻る']
-function persist(){try{localStorage.setItem(key,JSON.stringify(s))}catch{alert('空き容量不足です。設定からバックアップしてください')}}
+function persist(){try{localStorage.setItem(key,JSON.stringify(s));driveSync.changed()}catch{alert('空き容量不足です。設定からバックアップしてください')}}
 function pocket(){return '<article><h2>Idea Pocket</h2>'+B('＋ 一時保存','idea()')+q.ideas.map((x,i)=>x.closed?'':'<div class=card>'+E(x.text)+'<br><small>'+E(x.when)+'</small>'+B('完了','q.ideas['+i+'].closed=true;save()')+'</div>').join('')+'</article>'}
 function idea(resume=false){form('Idea Pocket',field('text','あとで考えること','','text','required')+sel('when','いつ？',['夕方','明日','週末','未定'])+field('time','確認時刻（任意）','','time'),v=>{q.ideas.unshift({...v,d:today,when:v.when+' '+v.time});if(resume)setTimeout(()=>focusPlan(),50)})}
 function back(){recover='';if(q.timer)return clockView();popup('今、どんな状態？',reasons.map((x,i)=>B(x,'route('+i+')','wide active')).join(''))}
