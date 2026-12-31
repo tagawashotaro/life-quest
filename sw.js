@@ -1,5 +1,5 @@
-const version='lifequest-2'
-self.oninstall=e=>e.waitUntil(caches.open(version).then(c=>c.addAll(['./','index.html','world.png','192.png','512.png','app.webmanifest'])).then(()=>self.skipWaiting()))
+const version='lifequest-v20'
+self.oninstall=e=>e.waitUntil(caches.open(version).then(c=>c.addAll(['./','quest.css','quest.js','index.html','world.png','192.png','512.png','app.webmanifest'])).then(()=>self.skipWaiting()))
 self.onactivate=e=>e.waitUntil(self.clients.claim())
 self.onfetch=e=>{
  if(e.request.mode==='navigate'&&e.request.url.startsWith(self.registration.scope)){
